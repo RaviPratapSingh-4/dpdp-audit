@@ -2,3 +2,4 @@
 .venv/
 data/*.json
 .env
+data/*.png
