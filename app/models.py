@@ -9,6 +9,7 @@ class RequestEvidence(BaseModel):
     resource_type: str
     third_party: bool
     phase: str = "pre_interaction"
+    tracker_category: str = ""
 
 
 class CookieEvidence(BaseModel):
@@ -48,6 +49,19 @@ class PolicyEvidence(BaseModel):
     sha256: str
 
 
+class ConsentRun(BaseModel):
+    action: str
+    banner_found: bool
+    accept_first_layer: bool
+    reject_first_layer: bool
+    accept_label: str = ""
+    reject_label: str = ""
+    clicked: bool
+    pre_click_requests: list[RequestEvidence]
+    post_click_requests: list[RequestEvidence]
+    cookies: list[CookieEvidence]
+    
+
 class ScanEvidence(BaseModel):
     scan_id: str
     target_url: str
@@ -60,3 +74,4 @@ class ScanEvidence(BaseModel):
     links: list[LinkEvidence]
     policy: PolicyEvidence | None = None
     notes: list[str] = Field(default_factory=list)
+    consent_runs: list[ConsentRun] = Field(default_factory=list)

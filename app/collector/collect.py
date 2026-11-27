@@ -2,12 +2,12 @@ import hashlib
 import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlparse
+from app.collector.trackers import classify_host
+from app.models import (CookieEvidence, FormEvidence, FormField, LinkEvidence,PolicyEvidence, RequestEvidence, ScanEvidence)
+
 
 import tldextract
 from playwright.sync_api import sync_playwright
-
-from app.models import (CookieEvidence, FormEvidence, FormField, LinkEvidence,
-                        PolicyEvidence, RequestEvidence, ScanEvidence)
 
 _tld = tldextract.TLDExtract(suffix_list_urls=())
 
@@ -61,7 +61,8 @@ def collect(url: str, extra_first_party: tuple[str, ...] = (), settle_ms: int = 
             d = reg_domain(host)
             requests.append(RequestEvidence(
                 url=r.url[:500], host=host, registrable_domain=d,
-                resource_type=r.resource_type, third_party=d not in first_party))
+                resource_type=r.resource_type, third_party=d not in first_party,
+                tracker_category=classify_host(host) or ""))
 
         page.on("request", on_request)
         page.goto(url, wait_until="load", timeout=45000)

@@ -1,0 +1,47 @@
+advertising:
+  - doubleclick.net
+  - googlesyndication.com
+  - googleadservices.com
+  - amazon-adsystem.com
+  - adnxs.com
+  - criteo.com
+  - criteo.net
+  - taboola.com
+  - outbrain.com
+  - pubmatic.com
+  - rubiconproject.com
+  - openx.net
+  - facebook.net
+  - ads.linkedin.com
+  - analytics.tiktok.com
+  - sc-static.net
+  - id5-sync.com
+  - permutive.app
+  - prmutv.co
+analytics:
+  - google-analytics.com
+  - analytics.google.com
+  - scorecardresearch.com
+  - chartbeat.net
+  - chartbeat.com
+  - mixpanel.com
+  - segment.io
+  - segment.com
+  - amplitude.com
+  - cxense.com
+  - webengage.com
+  - moengage.com
+  - clevertap-prod.com
+  - wzrkt.com
+  - appsflyer.com
+  - branch.io
+session_replay:
+  - hotjar.com
+  - fullstory.com
+  - clarity.ms
+  - logrocket.com
+  - smartlook.com
+experimentation:
+  - optimizely.com
+tag_manager:
+  - googletagmanager.com
