@@ -36,8 +36,8 @@ def home(banner: int = 1, reject: int = 1, pretrack: int = 0,
     banner_html = (f'<div id="cb" style="position:fixed;bottom:0;left:0;right:0;'
                    f'background:#eee;padding:12px">We use cookies. '
                    f'<button id="acc">Accept all</button> {rej}</div>') if banner else ""
-    checkbox = ('<label><input type="checkbox" name="consent"> I agree to receive offers '
-                'and to the processing of my data for marketing</label>') if consent_box else ""
+    checkbox = ('<label><input type="checkbox" name="consent"' + (' checked' if consent_box == 2 else '') +
+                '> I agree to receive offers and to the processing of my data for marketing</label>') if consent_box else ""
     return (PAGE.replace("__CHECKBOX__", checkbox)
             .replace("__BANNER__", banner_html)
             .replace("__GRIEVANCE__", ' | <a href="/grievance">Grievance Officer</a>' if grievance else "")

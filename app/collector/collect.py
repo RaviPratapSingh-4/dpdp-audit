@@ -2,23 +2,30 @@ import hashlib
 import uuid
 from datetime import datetime, timezone
 from urllib.parse import urlparse
-from app.collector.trackers import classify_host
-from app.models import (CookieEvidence, FormEvidence, FormField, LinkEvidence,PolicyEvidence, RequestEvidence, ScanEvidence)
-
 
 import tldextract
 from playwright.sync_api import sync_playwright
 
+from app.collector.trackers import classify_host
+from app.models import (CookieEvidence, FormEvidence, FormField, LinkEvidence, PageSignals,
+                        PolicyEvidence, RequestEvidence, ScanEvidence)
+
 _tld = tldextract.TLDExtract(suffix_list_urls=())
 
 LINK_KINDS = {
+    "cookie_settings": ("cookie settings", "cookie preferences", "manage cookies",
+                        "privacy settings", "manage preferences", "consent preferences"),
     "privacy_policy": ("privacy",),
     "grievance": ("grievance",),
     "contact": ("contact",),
     "terms": ("terms",),
     "cookie_policy": ("cookie",),
-    "data_rights": ("your rights", "delete account", "data request", "data principal"),
+    "unsubscribe": ("unsubscribe",),
+    "data_rights": ("your rights", "delete account", "delete my data", "data request", "data principal"),
 }
+
+KEEP_HEADERS = {"strict-transport-security", "content-security-policy",
+                "x-content-type-options", "referrer-policy"}
 
 LINKS_JS = """() => [...document.querySelectorAll('a[href]')].map(a => ({
   text: (a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 120),
@@ -26,9 +33,26 @@ LINKS_JS = """() => [...document.querySelectorAll('a[href]')].map(a => ({
 
 FORMS_JS = """() => [...document.forms].map(f => ({
   action: f.action, method: f.method || 'get',
-  fields: [...f.elements].filter(e => e.name || e.id).map(e => ({
-    name: e.name || e.id, type: e.type || e.tagName.toLowerCase(),
-    autocomplete: e.autocomplete || '', required: !!e.required}))}))"""
+  fields: [...f.elements].filter(e => e.name || e.id).map(e => {
+    let label = '';
+    if (e.labels && e.labels.length) label = e.labels[0].innerText.trim();
+    else if (e.closest && e.closest('label')) label = e.closest('label').innerText.trim();
+    return {name: e.name || e.id, type: e.type || e.tagName.toLowerCase(),
+            autocomplete: e.autocomplete || '', required: !!e.required,
+            checked: !!e.checked, label: label.slice(0, 200)};
+  })}))"""
+
+SIGNALS_JS = r"""() => {
+  const q = s => [...document.querySelectorAll(s)];
+  const text = (document.body.innerText || '').slice(0, 200000);
+  return {
+    html_lang: document.documentElement.lang || '',
+    hreflang: q('link[hreflang],a[hreflang]').map(e => e.getAttribute('hreflang')),
+    dob_inputs: q('input').filter(i =>
+      /(^|[^a-z])(dob|birth|birthday|age)([^a-z]|$)/i.test((i.name || '') + ' ' + (i.id || '') + ' ' + (i.placeholder || ''))).length,
+    age_text: /(are you|must be|at least|over|above)\s+(18|eighteen)|18\+|date of birth/i.test(text)
+  };
+}"""
 
 
 def reg_domain(host: str) -> str:
@@ -65,13 +89,18 @@ def collect(url: str, extra_first_party: tuple[str, ...] = (), settle_ms: int = 
                 tracker_category=classify_host(host) or ""))
 
         page.on("request", on_request)
-        page.goto(url, wait_until="load", timeout=45000)
+        resp = page.goto(url, wait_until="load", timeout=45000)
         try:
             page.wait_for_load_state("networkidle", timeout=10000)
         except Exception:
             notes.append("networkidle not reached within 10s")
         page.wait_for_timeout(settle_ms)
         page.remove_listener("request", on_request)
+
+        sig = page.evaluate(SIGNALS_JS)
+        headers = {k.lower(): v[:200] for k, v in (resp.headers.items() if resp else [])
+                   if k.lower() in KEEP_HEADERS}
+        signals = PageSignals(https=page.url.startswith("https://"), headers=headers, **sig)
 
         cookies = [CookieEvidence(
             name=c["name"], domain=c["domain"], secure=c["secure"], http_only=c["httpOnly"],
@@ -118,4 +147,4 @@ def collect(url: str, extra_first_party: tuple[str, ...] = (), settle_ms: int = 
     return ScanEvidence(
         scan_id=uuid.uuid4().hex[:12], target_url=url, final_url=final_url, title=title,
         collected_at=datetime.now(timezone.utc), requests=requests, cookies=cookies,
-        forms=forms, links=links, policy=policy, notes=notes)
+        forms=forms, links=links, policy=policy, notes=notes, signals=signals)

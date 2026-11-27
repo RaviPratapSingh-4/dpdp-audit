@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -28,6 +29,8 @@ class FormField(BaseModel):
     type: str
     autocomplete: str = ""
     required: bool = False
+    checked: bool = False
+    label: str = ""
 
 
 class FormEvidence(BaseModel):
@@ -60,7 +63,16 @@ class ConsentRun(BaseModel):
     pre_click_requests: list[RequestEvidence]
     post_click_requests: list[RequestEvidence]
     cookies: list[CookieEvidence]
-    
+
+
+class PageSignals(BaseModel):
+    https: bool | None = None
+    headers: dict[str, str] = Field(default_factory=dict)
+    html_lang: str = ""
+    hreflang: list[str] = Field(default_factory=list)
+    dob_inputs: int = 0
+    age_text: bool = False
+
 
 class ScanEvidence(BaseModel):
     scan_id: str
@@ -75,3 +87,4 @@ class ScanEvidence(BaseModel):
     policy: PolicyEvidence | None = None
     notes: list[str] = Field(default_factory=list)
     consent_runs: list[ConsentRun] = Field(default_factory=list)
+    signals: PageSignals = Field(default_factory=PageSignals)
