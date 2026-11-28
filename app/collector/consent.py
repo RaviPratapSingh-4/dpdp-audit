@@ -5,6 +5,7 @@ from playwright.sync_api import Page, sync_playwright
 
 from app.collector.collect import reg_domain
 from app.collector.trackers import classify_host
+from app.security import install_guard, resolve_redirects
 from app.models import ConsentRun, CookieEvidence, RequestEvidence
 
 ACCEPT_RE = re.compile(
@@ -39,6 +40,7 @@ def run_one(url: str, action: str, first_party: set[str], settle_ms: int = 5000)
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(locale="en-IN", timezone_id="Asia/Kolkata")
+        guard = install_guard(ctx)
         page = ctx.new_page()
 
         def on_request(r):
@@ -71,6 +73,7 @@ def run_one(url: str, action: str, first_party: set[str], settle_ms: int = 5000)
             r.phase = "pre_interaction"
         for r in reqs[pre:]:
             r.phase = f"post_{action}"
+        guard.check()
         cookies = [CookieEvidence(
             name=c["name"], domain=c["domain"], secure=c["secure"], http_only=c["httpOnly"],
             same_site=c.get("sameSite", "None"),
@@ -87,5 +90,6 @@ def run_one(url: str, action: str, first_party: set[str], settle_ms: int = 5000)
 
 
 def run_consent_tests(url: str, extra_first_party: tuple[str, ...] = ()) -> list[ConsentRun]:
+    final_target = resolve_redirects(url)
     first_party = {reg_domain(urlparse(url).hostname), *extra_first_party}
-    return [run_one(url, a, first_party) for a in ("accept", "reject")]
+    return [run_one(final_target, a, first_party) for a in ("accept", "reject")]

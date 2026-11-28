@@ -7,6 +7,7 @@ import tldextract
 from playwright.sync_api import sync_playwright
 
 from app.collector.trackers import classify_host
+from app.security import install_guard, resolve_redirects
 from app.models import (CookieEvidence, FormEvidence, FormField, LinkEvidence, PageSignals,
                         PolicyEvidence, RequestEvidence, ScanEvidence)
 
@@ -69,6 +70,7 @@ def classify(text: str, href: str) -> str:
 
 
 def collect(url: str, extra_first_party: tuple[str, ...] = (), settle_ms: int = 4000) -> ScanEvidence:
+    final_target = resolve_redirects(url)
     first_party = {reg_domain(urlparse(url).hostname), *extra_first_party}
     notes: list[str] = []
     requests: list[RequestEvidence] = []
@@ -76,6 +78,7 @@ def collect(url: str, extra_first_party: tuple[str, ...] = (), settle_ms: int = 
     with sync_playwright() as p:
         browser = p.chromium.launch()
         ctx = browser.new_context(locale="en-IN", timezone_id="Asia/Kolkata")
+        guard = install_guard(ctx)
         page = ctx.new_page()
 
         def on_request(r):
@@ -89,7 +92,7 @@ def collect(url: str, extra_first_party: tuple[str, ...] = (), settle_ms: int = 
                 tracker_category=classify_host(host) or ""))
 
         page.on("request", on_request)
-        resp = page.goto(url, wait_until="load", timeout=45000)
+        resp = page.goto(final_target, wait_until="load", timeout=45000)
         try:
             page.wait_for_load_state("networkidle", timeout=10000)
         except Exception:
@@ -142,6 +145,8 @@ def collect(url: str, extra_first_party: tuple[str, ...] = (), settle_ms: int = 
         else:
             notes.append("no privacy policy link found on landing page")
 
+        guard.check()
+        notes.extend(sorted(set(guard.blocked))[:5])
         browser.close()
 
     return ScanEvidence(

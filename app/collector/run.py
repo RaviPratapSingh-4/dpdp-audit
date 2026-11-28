@@ -1,18 +1,22 @@
 import argparse
 import pathlib
+import sys
 
 from app.collector.collect import collect
 from collections import Counter
 from app.collector.consent import run_consent_tests
+from app.security import UnsafeTarget
 
 
 ap = argparse.ArgumentParser()
 ap.add_argument("url")
 ap.add_argument("--first-party", nargs="*", default=[])
 args = ap.parse_args()
-
-ev = collect(args.url, tuple(args.first_party))
-ev.consent_runs = run_consent_tests(args.url, tuple(args.first_party))
+try:
+    ev = collect(args.url, tuple(args.first_party))
+    ev.consent_runs = run_consent_tests(args.url, tuple(args.first_party))
+except UnsafeTarget as e:
+    sys.exit(f"refused: {e}. Scan only sites you own or have permission to test; add them to SCAN_ALLOWED_HOSTS in .env.")
 out = pathlib.Path("data") / f"{ev.scan_id}.json"
 out.write_text(ev.model_dump_json(indent=2), encoding="utf-8")
 print(out)
