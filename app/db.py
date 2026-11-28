@@ -1,0 +1,85 @@
+import os
+import uuid
+from datetime import datetime, timezone
+
+from dotenv import load_dotenv
+from sqlalchemy import JSON, DateTime, String, Text, create_engine, select
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+Json = JSON().with_variant(JSONB(), "postgresql")
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class ScanRecord(Base):
+    """One scan job: status queued -> running -> done | failed, with the evidence and report as JSON."""
+    __tablename__ = "scans"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    target_url: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), index=True, default="queued")
+    context: Mapped[dict] = mapped_column(Json, default=dict)
+    evidence: Mapped[dict | None] = mapped_column(Json, nullable=True)
+    report: Mapped[dict | None] = mapped_column(Json, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+def make_engine(url: str | None = None):
+    if url is None:
+        load_dotenv()
+        url = os.getenv("DATABASE_URL")
+    if not url:
+        raise RuntimeError("DATABASE_URL is not set")
+    if url.startswith("sqlite"):
+        return create_engine(url, poolclass=StaticPool, connect_args={"check_same_thread": False})
+    return create_engine(url, pool_pre_ping=True)
+
+
+class Store:
+    def __init__(self, engine):
+        self.engine = engine
+        self._sessions = sessionmaker(engine, expire_on_commit=False)
+
+    def init_db(self) -> None:
+        Base.metadata.create_all(self.engine)
+
+    def create_scan(self, target_url: str, context: dict | None = None) -> str:
+        sid = uuid.uuid4().hex[:12]
+        with self._sessions.begin() as s:
+            s.add(ScanRecord(id=sid, target_url=target_url, context=context or {}, status="queued"))
+        return sid
+
+    def _update(self, sid: str, **fields) -> None:
+        with self._sessions.begin() as s:
+            rec = s.get(ScanRecord, sid)
+            if rec is None:
+                raise KeyError(sid)
+            for k, v in fields.items():
+                setattr(rec, k, v)
+
+    def mark_running(self, sid: str) -> None:
+        self._update(sid, status="running")
+
+    def save_result(self, sid: str, evidence: dict, report: dict) -> None:
+        self._update(sid, status="done", evidence=evidence, report=report, error=None, finished_at=_now())
+
+    def save_failure(self, sid: str, error: str) -> None:
+        self._update(sid, status="failed", error=error[:1000], finished_at=_now())
+
+    def get(self, sid: str) -> ScanRecord | None:
+        with self._sessions() as s:
+            return s.get(ScanRecord, sid)
+
+    def list(self, limit: int = 50) -> list[ScanRecord]:
+        with self._sessions() as s:
+            return list(s.scalars(select(ScanRecord).order_by(ScanRecord.created_at.desc()).limit(limit)))

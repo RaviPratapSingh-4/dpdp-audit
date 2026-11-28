@@ -52,7 +52,7 @@ Notice duty attaches to consent requests (s.5(1)); language option s.5(3), s.6(3
 
 ## Milestones
 - [x] Phases 0-4: environment, collector, consent test, demo store, 18-requirement catalogue, rule engine, LLM client, clause analysis
-- [~] Phase 5: [x] 5a SSRF guard; [ ] 5b database; [ ] 5c API, auth, background scans
+- [~] Phase 5: [x] 5a SSRF guard; [x] 5b database (Postgres verified: compose healthy, db_smoke stored 19 findings, psql reads the JSONB row); [ ] 5c API, auth, background scans
 - [ ] Phase 6: evaluation harness (precision/recall on seeded violations; consider a policy toggle in demo_site)
 - [ ] Phase 7: Streamlit UI, report export
 - [ ] Phase 8: tests, CI, Docker, hardening (network egress rules, Alembic)
@@ -60,7 +60,7 @@ Notice duty attaches to consent requests (s.5(1)); language option s.5(3), s.6(3
 - [ ] Phase 10: README, architecture doc, limitations, demo script, interview prep
 
 ## Current status
-Phases 0-4 and 5a complete; 64 tests passing. Next: 5b (PostgreSQL compose on port 5433, SQLAlchemy models, repository).
+Phases 0-4, 5a and 5b complete; 70 tests passing. Next: 5c (FastAPI, X-API-Key auth, background scans).
 
 ## Known issues / limitations
 - One network vantage point; consent experience can differ by region.
