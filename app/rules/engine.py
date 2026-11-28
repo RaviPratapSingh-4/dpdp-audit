@@ -1,10 +1,14 @@
 from app.findings import Confidence as C, Finding, Report, ScanContext, Severity as S, Status as T
+from app.llm.clauses import ClauseAnalysis
 from app.models import ScanEvidence
 from app.rules.checks import CHECKS, PENDING_LLM
 from app.rules.loader import load_requirements
+from app.rules.policy_checks import policy_findings
 
 STATUS_ORDER = {T.POTENTIAL: 0, T.MANUAL: 1, T.ASSUMPTION: 2, T.VERIFIED: 3}
 SEV_ORDER = {S.HIGH: 0, S.MEDIUM: 1, S.LOW: 2, S.INFO: 3}
+# Deterministic "needs policy analysis" placeholders (manual_verification) are dropped once the policy analysis speaks.
+SUPERSEDED = {"REQ-TRANSP-01", "REQ-RIGHTS-01", "REQ-CONTACT-01", "REQ-GRIEV-01"}
 
 CONTEXT_ITEMS = [
     ("consent_is_basis", "CTX-CONSENT-BASIS", "Lawful basis",
@@ -28,13 +32,18 @@ def context_findings(ctx: ScanContext) -> list[Finding]:
             for attr, rid, title, text, refs in CONTEXT_ITEMS if getattr(ctx, attr) is None]
 
 
-def evaluate(ev: ScanEvidence, ctx: ScanContext | None = None, requirements=None) -> Report:
+def evaluate(ev: ScanEvidence, ctx: ScanContext | None = None, requirements=None,
+             clauses: ClauseAnalysis | None = None) -> Report:
     ctx = ctx or ScanContext()
     reqs = requirements or load_requirements()
+    extra = policy_findings(ev, ctx, reqs, clauses) if clauses is not None else []
+    replaced = SUPERSEDED & {f.requirement_id for f in extra}
     findings: list[Finding] = []
     for rid, fn in CHECKS.items():
-        findings.extend(fn(ev, ctx, reqs[rid]))
+        findings.extend(f for f in fn(ev, ctx, reqs[rid]) if not (rid in replaced and f.status == T.MANUAL))
+    findings.extend(extra)
     findings.extend(context_findings(ctx))
     findings.sort(key=lambda f: (STATUS_ORDER[f.status], SEV_ORDER[f.severity], f.requirement_id))
+    pending = [] if clauses is not None and clauses.complete else list(PENDING_LLM)
     return Report(scan_id=ev.scan_id, target_url=ev.target_url, context=ctx,
-                  findings=findings, not_evaluated=list(PENDING_LLM))
+                  findings=findings, not_evaluated=pending)
