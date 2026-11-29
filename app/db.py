@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 from sqlalchemy import JSON, DateTime, String, Text, create_engine, select
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Mapped, defer, mapped_column, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 Json = JSON().with_variant(JSONB(), "postgresql")
@@ -81,5 +81,16 @@ class Store:
             return s.get(ScanRecord, sid)
 
     def list(self, limit: int = 50) -> list[ScanRecord]:
+        """Newest first, without the heavy evidence and report columns (do not read them on these rows)."""
+        q = (select(ScanRecord).options(defer(ScanRecord.evidence), defer(ScanRecord.report))
+             .order_by(ScanRecord.created_at.desc()).limit(limit))
         with self._sessions() as s:
-            return list(s.scalars(select(ScanRecord).order_by(ScanRecord.created_at.desc()).limit(limit)))
+            return list(s.scalars(q))
+
+    def fail_interrupted(self) -> int:
+        """At startup: scans left queued or running by a previous process can never finish. Single-process only."""
+        with self._sessions.begin() as s:
+            rows = list(s.scalars(select(ScanRecord).where(ScanRecord.status.in_(("queued", "running")))))
+            for r in rows:
+                r.status, r.error, r.finished_at = "failed", "interrupted by a server restart", _now()
+            return len(rows)
