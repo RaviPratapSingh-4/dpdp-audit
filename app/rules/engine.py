@@ -44,6 +44,7 @@ def evaluate(ev: ScanEvidence, ctx: ScanContext | None = None, requirements=None
     findings.extend(extra)
     findings.extend(context_findings(ctx))
     findings.sort(key=lambda f: (STATUS_ORDER[f.status], SEV_ORDER[f.severity], f.requirement_id))
-    pending = [] if clauses is not None and clauses.complete else list(PENDING_LLM)
+    why = "policy analysis incomplete" if clauses is not None else "policy analysis not run"
+    pending = [] if clauses is not None and clauses.complete else [f"{rid}: {reqs[rid].title} ({why})" for rid in PENDING_LLM]
     return Report(scan_id=ev.scan_id, target_url=ev.target_url, context=ctx,
                   findings=findings, not_evaluated=pending)

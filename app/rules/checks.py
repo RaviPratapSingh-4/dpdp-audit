@@ -240,8 +240,9 @@ def sec_01(ev, ctx, req):
     s = ev.signals
     host = urlparse(ev.final_url).hostname or ""
     out = []
-    if host in LOCAL_HOSTS:
-        out.append(mk(req, T.MANUAL, S.INFO, C.HIGH, "Local target - transport checks were skipped."))
+    local = host in LOCAL_HOSTS
+    if local:
+        pass
     elif s.https is None:
         out.append(mk(req, T.MANUAL, S.LOW, C.LOW, "Transport signals were not captured in this scan; re-run the collector."))
     elif not s.https:
@@ -260,9 +261,10 @@ def sec_01(ev, ctx, req):
             out.append(mk(req, T.VERIFIED, S.INFO, C.MEDIUM,
                           f"{len(weak)} first-party cookies lack the Secure flag (hardening signal).",
                           [EvidenceRef(kind="cookie", ref=c.name, detail=c.domain) for c in weak[:10]]))
+    prefix = "Local target, so transport checks were skipped. " if local else ""
     out.append(mk(req, T.MANUAL, S.LOW, C.HIGH,
-                  "Encryption of stored data, access control, logging and monitoring, one-year log retention, backups and "
-                  "processor contracts (Rule 6(1)) cannot be observed externally."))
+                  prefix + "Encryption of stored data, access control, logging and monitoring, one-year log retention, "
+                  "backups and processor contracts (Rule 6(1)) cannot be observed externally."))
     return out
 
 

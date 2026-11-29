@@ -4,32 +4,32 @@ meta:
   not_read: Fourth Schedule Part B, Rules 4, 13, 17-23
 requirements:
   - id: REQ-NOTICE-01
-    title: Notice accompanies or precedes each request for consent
+    title: "Privacy notice availability at consent requests"
     refs: ["Act s.5(1)"]
     external_signal: privacy policy link reachable from the landing page
     not_observable: notices in apps, emails and calls; whether consent is the lawful basis (s.7(a) uses involve no consent request)
     default_status: potential_issue
     applies_when: [consent_is_basis]
   - id: REQ-NOTICE-02
-    title: Notice gives an itemised description of the data and the specified purposes, with the goods, services or uses enabled
+    title: "Notice content: itemised data and purposes"
     refs: ["Act s.5(1)(i)", "Rules r.3(b)"]
     external_signal: policy text analysed by the clause step with quotes verified in code
     not_observable: whether stated purposes match real processing; whether the notice is understandable independently of other information (r.3(a))
     default_status: potential_issue
   - id: REQ-NOTICE-03
-    title: Notice gives a communication link and describes the means to withdraw consent, exercise rights and complain to the Board
+    title: "Notice content: communication link, withdrawal, rights and complaint means"
     refs: ["Act s.5(1)(ii)", "Act s.5(1)(iii)", "Rules r.3(c)"]
     external_signal: policy text and links analysed by the clause step
     not_observable: whether the described channels work
     default_status: potential_issue
   - id: REQ-NOTICE-04
-    title: Notice and consent request accessible in English or an Eighth Schedule language
+    title: "Notice language options (English or Eighth Schedule)"
     refs: ["Act s.5(3)", "Act s.6(3)"]
     external_signal: language links and hreflang declarations
     not_observable: translation quality; whether English-only satisfies the option wording is unclear
     default_status: manual_verification
   - id: REQ-CONSENT-01
-    title: Consent for marketing is affirmative, specific and unbundled, with no pre-ticked box
+    title: "Marketing consent form: affirmative, specific, unticked checkbox"
     refs: ["Act s.6(1)"]
     external_signal: signup forms - checkbox present, checked by default, label text
     not_observable: other lawful bases may apply instead of consent
@@ -37,64 +37,64 @@ requirements:
     applies_when: [consent_is_basis]
     note: s.6(1) also limits consent to the data necessary for the specified purpose, so bundled consent is only ever a Potential issue
   - id: REQ-CONSENT-02
-    title: Third-party trackers firing before any consent interaction
+    title: "Third-party trackers before any consent interaction"
     refs: ["Act s.4", "Act s.6(1)"]
     external_signal: pre-interaction requests to classified third-party tracker hosts, with banner detection
     not_observable: whether personal data is actually processed; DPDP has no cookie-specific rule
     default_status: potential_issue
     note: if no banner is detected the result is downgraded to manual verification
   - id: REQ-CONSENT-03
-    title: Refusal path asymmetric - accept on the first layer but no reject
+    title: "Consent banner: first-layer accept and reject options"
     refs: ["Act s.6(1)"]
     external_signal: accept_first_layer true and reject_first_layer false
     not_observable: the Act does not expressly require a first-layer reject button and s.6(4) covers withdrawal not initial refusal
     default_status: potential_issue
   - id: REQ-CONSENT-04
-    title: Trackers still firing after reject
+    title: "Trackers after the reject action"
     refs: ["Act s.4", "Act s.6(1)"]
     external_signal: classified tracker requests in the post-reject run
     not_observable: whether personal data is processed; s.6(6) applies after withdrawal not initial refusal
     default_status: potential_issue
     note: the observation is verified while the legal reading stays potential
   - id: REQ-CONSENT-05
-    title: Consent withdrawal is as easy as giving consent
+    title: "Consent withdrawal ease"
     refs: ["Act s.6(4)", "Rules r.3(c)(i)"]
     external_signal: cookie settings or consent preference links
     not_observable: whether withdrawal actually stops processing within a reasonable time (s.6(6))
     default_status: manual_verification
   - id: REQ-CONSENT-06
-    title: Fiduciary can prove that notice was given and consent obtained
+    title: "Proof of notice and consent (records)"
     refs: ["Act s.6(10)"]
     external_signal: none
     not_observable: consent and notice records
     default_status: manual_verification
   - id: REQ-TRANSP-01
-    title: Observed third-party recipients contradict policy statements
+    title: "Observed third-party recipients versus policy statements"
     refs: ["Act s.5(1)(i)", "Act s.8(1)"]
     external_signal: classified third-party hosts compared with policy statements about sharing
     not_observable: the Act does not require the notice to name recipients (s.11(1)(b) gives an access right on request)
     default_status: manual_verification
     note: escalate to potential only when the policy denies sharing while trackers are observed
   - id: REQ-RIGHTS-01
-    title: Means to request access, correction, erasure and nomination, and any identifier needed, prominently published
+    title: "Published means to exercise data-principal rights"
     refs: ["Act ss.11-14", "Rules r.14(1)", "Rules r.14(4)"]
     external_signal: rights-request links on the landing page and policy text
     not_observable: whether requests are honoured
     default_status: potential_issue
   - id: REQ-GRIEV-01
-    title: Grievance system published with a response period not exceeding ninety days
+    title: "Grievance redressal: published system and response period (max 90 days)"
     refs: ["Act s.8(10)", "Act s.13", "Rules r.14(3)"]
     external_signal: grievance link and stated response period
     not_observable: actual response times and the technical measures behind them
     default_status: potential_issue
   - id: REQ-CONTACT-01
-    title: Business contact information of the DPO or answering person prominently published
+    title: "Published contact of the DPO or answering person"
     refs: ["Act s.8(9)", "Act s.6(3)", "Rules r.9"]
     external_signal: contact links and policy text
     not_observable: whether the contact is the right person; whether it is included in every rights response
     default_status: potential_issue
   - id: REQ-CHILD-01
-    title: Children - verifiable parental consent and no tracking or targeted advertising directed at children
+    title: "Children: parental consent, tracking and targeted advertising"
     refs: ["Act s.2(f)", "Act s.9(1)", "Act s.9(3)", "Rules r.10", "Rules r.12", "Fourth Schedule"]
     external_signal: age gate signals and tracker requests where the audience includes children
     not_observable: the real audience and the quality of parental verification
@@ -102,7 +102,7 @@ requirements:
     applies_when: [audience_includes_children]
     note: Fourth Schedule Part A exempts health, education and child-care classes; Part B purposes must be checked manually
   - id: REQ-RETAIN-01
-    title: Erasure when consent is withdrawn or the purpose ends, and on request
+    title: "Erasure and retention"
     refs: ["Act s.8(7)", "Act s.8(8)", "Act s.12(3)", "Rules r.8", "Third Schedule", "Seventh Schedule"]
     external_signal: none beyond rights links
     not_observable: actual erasure and log retention
@@ -110,13 +110,13 @@ requirements:
     applies_when: [ecommerce_ge_2cr_users]
     note: Third Schedule gives three years of inactivity and 48-hour notice for e-commerce entities with at least two crore registered users in India, and r.8(3) one-year retention applies to every fiduciary
   - id: REQ-SEC-01
-    title: Reasonable security safeguards
+    title: "Security safeguards"
     refs: ["Act s.8(5)", "Rules r.6(1)"]
     external_signal: HTTPS, HSTS and cookie flags as indicators only
     not_observable: encryption of stored data, access control, logging and monitoring, one-year log retention, backups and processor contracts
     default_status: manual_verification
   - id: REQ-BREACH-01
-    title: Breach intimation to affected persons without delay and to the Board without delay and within 72 hours
+    title: "Breach intimation (affected persons and the Board)"
     refs: ["Act s.8(6)", "Rules r.7"]
     external_signal: none
     not_observable: everything, always manual

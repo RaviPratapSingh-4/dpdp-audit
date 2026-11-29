@@ -46,5 +46,7 @@ out.write_text(rep.model_dump_json(indent=2), encoding="utf-8")
 for f in rep.findings:
     print(f"[{f.status.value}/{f.severity.value}] {f.requirement_id}: {f.summary[:140]}")
 if rep.not_evaluated:
-    print("not yet evaluated (needs policy analysis):", ", ".join(rep.not_evaluated))
+    print("not evaluated:")
+    for item in rep.not_evaluated:
+        print(" -", item)
 print("wrote", out)

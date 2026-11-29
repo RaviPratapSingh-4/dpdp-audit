@@ -58,6 +58,7 @@ Stack: Python 3.12, FastAPI, Playwright, Pydantic, SQLAlchemy 2 + psycopg 3, Pos
 - Storage: one scans table, evidence and report as JSONB; create_all (Alembic in Phase 8). DB row id is the job id. Stored errors are sanitized.
 - API: single shared X-API-Key; POST /scans validates the URL synchronously (400 on refusal); bounded thread pool; GET /scans/{id} returns the report, not the raw evidence.
 - Evaluation: ground truth = set of requirement ids expected as potential_issue per seeded scenario; precision/recall on potential_issue only (micro overall, per requirement). --no-llm scores only non-policy requirements. Evidence is saved per scenario so reruns cost no scans; LLM results are cached by policy text hash.
+- Report wording (Phase 8a): requirement titles are neutral topic labels; not_evaluated entries carry id, title and reason; one REQ-SEC-01 finding for local targets.
 
 ## Legal facts to respect (refs live in requirements.yaml)
 Notice duty attaches to consent requests (s.5(1)); language option s.5(3), s.6(3); Rule 3(c) communication link; Rule 9 DPO or contact details; Rule 14(3) grievance response period not over 90 days, published prominently; Third Schedule e-commerce at least 2 crore registered users, 3 years, 48h notice; Rule 6 does not name HTTPS or HSTS (indicators only). Rules apply about 18 months after Gazette publication (secondary sources say 2027-05-13).
@@ -83,7 +84,6 @@ Notice duty attaches to consent requests (s.5(1)); language option s.5(3), s.6(3
 Phases 0-7 built; 97 tests passing. Next: Phase 8 (tests, CI, Docker for the API, hardening: egress rules, Alembic, rate limiting).
 
 ## Known issues / limitations
-- Report wording: finding titles are requirement names even for verified_observation (misleading), REQ-SEC-01 appears twice, not_evaluated shows bare ids without reason. Fix first in Phase 8, then re-run app.eval.run.
 - UI: no PDF export, no scan comparison; UI trusts the API URL in .env (use loopback); verified only with Streamlit AppTest and a fake client, not in a live browser by the assistant.
 - requirements.txt was saved as UTF-16 by PowerShell; re-save as UTF-8 (see Commands).
 - One network vantage point; consent experience can differ by region.

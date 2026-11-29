@@ -20,7 +20,8 @@ def one(rep, rid):
 
 
 def test_without_clauses_nothing_changes():
-    assert evaluate(make_ev()).not_evaluated == PENDING_LLM
+    assert [x.split(":")[0] for x in evaluate(make_ev()).not_evaluated] == PENDING_LLM
+    assert all("policy analysis not run" in x for x in evaluate(make_ev()).not_evaluated)
 
 
 def test_complete_analysis_clears_pending():
@@ -28,7 +29,8 @@ def test_complete_analysis_clears_pending():
 
 
 def test_incomplete_analysis_keeps_pending():
-    assert evaluate(make_ev(), clauses=analysis(complete=False)).not_evaluated == PENDING_LLM
+    items = evaluate(make_ev(), clauses=analysis(complete=False)).not_evaluated
+    assert [x.split(":")[0] for x in items] == PENDING_LLM and all("policy analysis incomplete" in x for x in items)
 
 
 def test_notice_02_present_is_observation_with_quotes():
