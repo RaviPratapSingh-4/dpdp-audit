@@ -1,4 +1,4 @@
-# dpdp-audit
+﻿# dpdp-audit
 
 [![ci](https://github.com/RaviPratapSingh-4/dpdp-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/RaviPratapSingh-4/dpdp-audit/actions/workflows/ci.yml)
 
@@ -92,4 +92,4 @@ The main ones: one landing page plus the policy page, one network vantage point,
 
 ## Docs
 
-[Architecture](docs/architecture.md) | [Limitations](docs/limitations.md) | [Evaluation](docs/eval-results.md) | [Demo script](docs/demo-script.md) | [Interview prep](docs/interview-prep.md)
+[Architecture](docs/architecture.md) | [Limitations](docs/limitations.md) | [Evaluation](docs/eval-results.md) | [Demo script](docs/demo-script.md)
