@@ -1,9 +1,8 @@
-﻿__pycache__/
+__pycache__/
 .venv/
 data/*.json
 .env
 data/*.png
 
 data/
-PROJECT_STATE.md
 PROJECT_STATE.md
