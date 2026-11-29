@@ -76,8 +76,8 @@ def test_no_finding_claims_compliance():
             assert "compliant" not in f.summary.lower()
 
 def test_local_target_gives_a_single_security_finding():
-    from tests.helpers import make_ev
     from app.findings import ScanContext
+    from tests.helpers import make_ev
     sec = [f for f in CHECKS["REQ-SEC-01"](make_ev(final_url="http://localhost:8001/"), ScanContext(),
                                            load_requirements()["REQ-SEC-01"])]
     assert len(sec) == 1 and sec[0].summary.startswith("Local target, so transport checks were skipped.")

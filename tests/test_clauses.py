@@ -1,5 +1,5 @@
+from app.llm.clauses import SCHEMA, analyze_policy, chunk_text, days_in_quote, normalise, verify
 from app.llm.client import LLMResult, LLMUnavailable, Settings
-from app.llm.clauses import (SCHEMA, analyze_policy, chunk_text, days_in_quote, normalise, verify)
 
 POLICY = ("We collect your email address and phone number.\n"
           "We use it to send offers.\n"

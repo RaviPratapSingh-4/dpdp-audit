@@ -5,8 +5,8 @@ from playwright.sync_api import Page, sync_playwright
 
 from app.collector.collect import reg_domain
 from app.collector.trackers import classify_host
-from app.security import install_guard, resolve_redirects
 from app.models import ConsentRun, CookieEvidence, RequestEvidence
+from app.security import install_guard, resolve_redirects
 
 ACCEPT_RE = re.compile(
     r"^\s*(accept( all)?( cookies)?|allow( all)?( cookies)?|i agree|agree|got it|ok(ay)?|"

@@ -7,9 +7,17 @@ import tldextract
 from playwright.sync_api import sync_playwright
 
 from app.collector.trackers import classify_host
+from app.models import (
+    CookieEvidence,
+    FormEvidence,
+    FormField,
+    LinkEvidence,
+    PageSignals,
+    PolicyEvidence,
+    RequestEvidence,
+    ScanEvidence,
+)
 from app.security import install_guard, resolve_redirects
-from app.models import (CookieEvidence, FormEvidence, FormField, LinkEvidence, PageSignals,
-                        PolicyEvidence, RequestEvidence, ScanEvidence)
 
 _tld = tldextract.TLDExtract(suffix_list_urls=())
 

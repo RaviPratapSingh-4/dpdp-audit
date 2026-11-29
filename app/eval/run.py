@@ -37,8 +37,8 @@ def main() -> None:
     chosen = [s for s in SCENARIOS if not a.only or s.name in a.only.split(",")]
     client = None
     if not a.no_llm:
-        from app.llm.client import LLMClient
         from app.llm.clauses import analyze_policy
+        from app.llm.client import LLMClient
         client = LLMClient()
 
     rows, models, incomplete = [], set(), 0

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from app.models import (ConsentRun, FormEvidence, FormField, PageSignals, RequestEvidence, ScanEvidence)
+from app.models import ConsentRun, FormEvidence, FormField, PageSignals, RequestEvidence, ScanEvidence
 
 
 def req(host="stats.g.doubleclick.net", cat="advertising", third=True):

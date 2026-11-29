@@ -4,8 +4,8 @@ from app.collector.collect import collect
 from app.collector.consent import run_consent_tests
 from app.db import Store
 from app.findings import ScanContext
-from app.llm.client import LLMClient
 from app.llm.clauses import analyze_policy
+from app.llm.client import LLMClient
 from app.rules.engine import evaluate
 from app.schemas import ScanRequest
 from app.security import UnsafeTarget

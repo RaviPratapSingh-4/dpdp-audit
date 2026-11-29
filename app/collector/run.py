@@ -1,12 +1,11 @@
 import argparse
 import pathlib
 import sys
+from collections import Counter
 
 from app.collector.collect import collect
-from collections import Counter
 from app.collector.consent import run_consent_tests
 from app.security import UnsafeTarget
-
 
 ap = argparse.ArgumentParser()
 ap.add_argument("url")

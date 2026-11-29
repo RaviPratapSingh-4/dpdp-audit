@@ -2,8 +2,8 @@ import argparse
 import pathlib
 
 from app.findings import ScanContext
-from app.llm.client import LLMClient
 from app.llm.clauses import analyze_policy
+from app.llm.client import LLMClient
 from app.models import ScanEvidence
 from app.rules.engine import evaluate
 

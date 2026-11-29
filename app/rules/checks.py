@@ -2,7 +2,7 @@ import re
 from collections import Counter
 from urllib.parse import urlparse
 
-from app.findings import Confidence as C, EvidenceRef, Finding, ScanContext, Severity as S, Status as T
+from app.findings import Confidence as C, EvidenceRef, Finding, Severity as S, Status as T
 from app.models import FormEvidence, RequestEvidence, ScanEvidence
 from app.rules.loader import Requirement
 
