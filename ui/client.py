@@ -28,6 +28,10 @@ class ApiClient:
             raise ApiError(f"cannot reach the API at {self.base_url}; is it running?") from None
         if r.status_code == 401:
             raise ApiError("the API rejected the key; check API_KEY in .env")
+        if r.status_code == 429:
+            wait = r.headers.get("Retry-After", "")
+            raise ApiError(f"too many requests; wait {wait} seconds and try again" if wait.isdigit()
+                           else "too many requests; wait a minute and try again")
         if r.status_code >= 400:
             try:
                 detail = r.json().get("detail", "")
