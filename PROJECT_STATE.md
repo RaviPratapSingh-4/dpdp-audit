@@ -1,4 +1,4 @@
-# PROJECT_STATE (updated 2026-11-29)
+﻿# PROJECT_STATE (updated 2026-11-29, Phase 7)
 
 ## Scope
 dpdp-audit: evidence-based DPDP readiness auditor for websites. Produces findings with evidence and legal references. Not legal advice, not legal certification, not a compliance verdict. Portfolio project for a referred AI Engineer opportunity (owner: Ravi, AI/ML + backend, ~7 months experience). Domain focus: D2C e-commerce (mCaffeine/Hyphen group). Do NOT scan those live sites; the test target is demo_site/.
@@ -9,7 +9,7 @@ Windows, PowerShell, Python 3.12 venv at D:\Projects\dpdp-audit\.venv. Docker De
 ## Architecture
 API (FastAPI, X-API-Key) -> background scan job -> Collect (Playwright, SSRF-guarded) -> deterministic YAML rule engine -> optional LLM clause analysis (quotes verified in code) -> findings -> PostgreSQL.
 Finding status: verified_observation | potential_issue | assumption | manual_verification. No pass/fail; "no issue observed" appears only as a verified_observation and never means "compliant".
-Stack: Python 3.12, FastAPI, Playwright, Pydantic, SQLAlchemy 2 + psycopg 3, PostgreSQL, Streamlit, Groq with Gemini fallback, pytest, ruff, Docker Compose.
+Stack: Python 3.12, FastAPI, Playwright, Pydantic, SQLAlchemy 2 + psycopg 3, PostgreSQL, Streamlit (+ httpx client), Groq with Gemini fallback, pytest, ruff, Docker Compose.
 
 ## File map
 - app/models.py: evidence models (ScanEvidence, PolicyEvidence, ConsentRun, FormEvidence, LinkEvidence, ...)
@@ -24,20 +24,26 @@ Stack: Python 3.12, FastAPI, Playwright, Pydantic, SQLAlchemy 2 + psycopg 3, Pos
 - app/llm/client.py: LLMClient.complete_json(...); Groq then Gemini, retries, TPM throttle, never logs prompts
 - app/llm/clauses.py: chunking, SCHEMA/SYSTEM prompt, verify, analyze_policy -> ClauseAnalysis, cache in data/cache/
 - app/eval/: scenarios.py (13 seeded Scenario objects with expected potential_issue ids; LLM_DEPENDENT set), score.py (potential_ids, prf, score, render_markdown), run.py (harness CLI; saves evidence in data/eval/, writes data/eval/results.md and results.json)
+- app/export.py: to_markdown / to_html / to_json(report dict); validates via Report; HTML escaped, no scripts
+- ui/client.py: ApiClient (httpx, X-API-Key header, from_env: API_URL default http://127.0.0.1:8000, API_KEY), ApiError with friendly messages
+- ui/main.py: Streamlit; tabs New scan / Scans; context flags tri-state, analyze_policy checkbox, first-party list; auto-refresh fragment (3s) while queued/running; downloads .md/.html/.json
+- .streamlit/config.toml: telemetry off, bound to 127.0.0.1
 - demo_site/app.py: FastAPI test store. Query toggles: banner, reject, pretrack, consent_box (0 none, 1 unticked, 2 pre-ticked), grievance, contact, policylink, policy (0 minimal; 1 complete; 2 denies sharing; 3 grievance period 120 days; 4 complete without any contact address; 5 without data and purposes), rejtrack (trackers fire after reject)
 - docker-compose.yml: db service (postgres:16-alpine, volume dpdp_pgdata, healthcheck, vars from .env)
-- tests/: helpers.py, test_checks.py, test_collector_utils.py, test_consent_utils.py, test_llm_client.py, test_clauses.py, test_policy_checks.py, test_security.py, test_db.py, test_api.py, test_jobs.py, test_eval.py
+- tests/: helpers.py, test_checks.py, test_collector_utils.py, test_consent_utils.py, test_llm_client.py, test_clauses.py, test_policy_checks.py, test_security.py, test_db.py, test_api.py, test_jobs.py, test_eval.py, test_export.py, test_ui_client.py, test_ui_app.py (Streamlit AppTest with a fake client)
 - scripts/: smoke.py, debug_banner.py, llm_smoke.py, db_smoke.py
 
 ## Commands
 - demo server (own window): python -m uvicorn demo_site.app:app --port 8001
 - API (own window): python -m uvicorn app.api:create_app --factory --port 8000
+- UI (own window, API must be running): python -m streamlit run ui/main.py  (http://localhost:8501)
 - database: docker compose up -d | docker compose ps | docker compose down (keeps data volume)
 - scan CLI: python -m app.collector.run "<url>" [--first-party d1 d2]
 - rules CLI: python -m app.rules.run data\<id>.json [--consent-basis yes|no|unknown] [--children ...] [--ecommerce-2cr ...] [--analyze-policy] [--no-cache]
 - evaluation: python -m app.eval.run [--no-llm] [--rescan] [--only name1,name2] (needs the demo server running only when it must scan; saved evidence in data\eval is reused)
 - DB smoke: python -m scripts.db_smoke data\<id>.json
-- tests: python -m pytest -q (88 passing; no Docker or network needed)
+- re-freeze deps (UTF-8): pip freeze | Out-File -Encoding utf8 requirements.txt
+- tests: python -m pytest -q (97 passing; no Docker or network needed)
 - LLM smoke: python -m scripts.llm_smoke --only groq|gemini
 
 ## Decisions
@@ -67,16 +73,19 @@ Notice duty attaches to consent requests (s.5(1)); language option s.5(3), s.6(3
 
 ## Milestones
 - [x] Phases 0-5: environment, collector, consent test, catalogue, rule engine, LLM client, clause analysis, SSRF guard, PostgreSQL storage, API + auth + background scans
-- [x] Phase 6: evaluation harness (88 tests; scores above)
-- [ ] Phase 7: Streamlit UI, report export
+- [x] Phase 6: evaluation harness (scores above)
+- [x] Phase 7: Streamlit UI + Markdown/HTML/JSON export (97 tests; manual browser check pending user confirmation)
 - [ ] Phase 8: tests, CI, Docker for the API, hardening (network egress rules, Alembic, rate limiting)
 - [ ] Phase 9: optional (multi-page crawl, RAG grounding)
 - [ ] Phase 10: README, architecture doc, limitations, demo script, interview prep (copy data\eval\results.md into docs/)
 
 ## Current status
-Phases 0-6 complete and verified; 88 tests passing. Next: Phase 7 (Streamlit UI that calls the API, report export).
+Phases 0-7 built; 97 tests passing. Next: Phase 8 (tests, CI, Docker for the API, hardening: egress rules, Alembic, rate limiting).
 
 ## Known issues / limitations
+- Report wording: finding titles are requirement names even for verified_observation (misleading), REQ-SEC-01 appears twice, not_evaluated shows bare ids without reason. Fix first in Phase 8, then re-run app.eval.run.
+- UI: no PDF export, no scan comparison; UI trusts the API URL in .env (use loopback); verified only with Streamlit AppTest and a fake client, not in a live browser by the assistant.
+- requirements.txt was saved as UTF-16 by PowerShell; re-save as UTF-8 (see Commands).
 - One network vantage point; consent experience can differ by region.
 - bbc.com: no banner detected from this machine; cause unverified. Not a test target.
 - Banner, age-gate and language detection are heuristics; absence means manual verification.
