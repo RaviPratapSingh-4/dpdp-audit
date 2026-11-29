@@ -1,3 +1,4 @@
+import ipaddress
 import re
 from collections import Counter
 from urllib.parse import urlparse
@@ -8,6 +9,17 @@ from app.rules.loader import Requirement
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 PERSONAL_RE = re.compile(r"e-?mail|phone|mobile|first.?name|last.?name|full.?name|address|dob|birth", re.I)
+
+
+def is_local_host(host: str) -> bool:
+    """Loopback names and private, loopback or link-local IP literals (for example a Docker network address)."""
+    if host in LOCAL_HOSTS:
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local
 
 
 def mk(req: Requirement, status, sev, conf, summary, evidence=None, rec="") -> Finding:
@@ -240,7 +252,7 @@ def sec_01(ev, ctx, req):
     s = ev.signals
     host = urlparse(ev.final_url).hostname or ""
     out = []
-    local = host in LOCAL_HOSTS
+    local = is_local_host(host)
     if local:
         pass
     elif s.https is None:
@@ -261,7 +273,7 @@ def sec_01(ev, ctx, req):
             out.append(mk(req, T.VERIFIED, S.INFO, C.MEDIUM,
                           f"{len(weak)} first-party cookies lack the Secure flag (hardening signal).",
                           [EvidenceRef(kind="cookie", ref=c.name, detail=c.domain) for c in weak[:10]]))
-    prefix = "Local target, so transport checks were skipped. " if local else ""
+    prefix = "Local or private-network target, so transport checks were skipped. " if local else ""
     out.append(mk(req, T.MANUAL, S.LOW, C.HIGH,
                   prefix + "Encryption of stored data, access control, logging and monitoring, one-year log retention, "
                   "backups and processor contracts (Rule 6(1)) cannot be observed externally."))

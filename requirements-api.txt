@@ -1,0 +1,10 @@
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+SQLAlchemy==2.1.9
+psycopg[binary]==3.3.9
+playwright==1.65.2
+httpx==0.28.1
+python-dotenv==1.2.4
+PyYAML==6.0.4
+tldextract==5.4.0

@@ -1,4 +1,4 @@
-﻿# PROJECT_STATE (updated 2026-11-29, Phase 7)
+# PROJECT_STATE (updated 2026-11-29, Phase 8c)
 
 ## Scope
 dpdp-audit: evidence-based DPDP readiness auditor for websites. Produces findings with evidence and legal references. Not legal advice, not legal certification, not a compliance verdict. Portfolio project for a referred AI Engineer opportunity (owner: Ravi, AI/ML + backend, ~7 months experience). Domain focus: D2C e-commerce (mCaffeine/Hyphen group). Do NOT scan those live sites; the test target is demo_site/.
@@ -26,10 +26,12 @@ Stack: Python 3.12, FastAPI, Playwright, Pydantic, SQLAlchemy 2 + psycopg 3, Pos
 - app/eval/: scenarios.py (13 seeded Scenario objects with expected potential_issue ids; LLM_DEPENDENT set), score.py (potential_ids, prf, score, render_markdown), run.py (harness CLI; saves evidence in data/eval/, writes data/eval/results.md and results.json)
 - app/export.py: to_markdown / to_html / to_json(report dict); validates via Report; HTML escaped, no scripts
 - ui/client.py: ApiClient (httpx, X-API-Key header, from_env: API_URL default http://127.0.0.1:8000, API_KEY), ApiError with friendly messages
-- ui/main.py: Streamlit; tabs New scan / Scans; context flags tri-state, analyze_policy checkbox, first-party list; auto-refresh fragment (3s) while queued/running; downloads .md/.html/.json
+- ui/main.py: Streamlit (not app.py: Streamlit puts the script folder first on sys.path and would shadow the app package); tabs New scan / Scans; context flags tri-state, analyze_policy checkbox, first-party list; auto-refresh fragment (3s) while queued/running; downloads .md/.html/.json
 - .streamlit/config.toml: telemetry off, bound to 127.0.0.1
 - demo_site/app.py: FastAPI test store. Query toggles: banner, reject, pretrack, consent_box (0 none, 1 unticked, 2 pre-ticked), grievance, contact, policylink, policy (0 minimal; 1 complete; 2 denies sharing; 3 grievance period 120 days; 4 complete without any contact address; 5 without data and purposes), rejtrack (trackers fire after reject)
-- docker-compose.yml: db service (postgres:16-alpine, volume dpdp_pgdata, healthcheck, vars from .env)
+- docker-compose.yml: db (postgres:16-alpine, volume dpdp_pgdata, 127.0.0.1:5433), api (build ., env_file .env, DATABASE_URL overridden to db:5432, SCAN_ALLOWED_HOSTS=${DOCKER_SCAN_ALLOWED_HOSTS:-172.28.0.10:8001}, 127.0.0.1:8000, volume dpdp_data for data/), demo (profile demo, fixed IP 172.28.0.10 on network dpdp 172.28.0.0/24, healthcheck disabled)
+- Dockerfile (python:3.12-slim, libatomic1 needed by Playwright's node, playwright install --with-deps chromium, non-root appuser, HEALTHCHECK /health), .dockerignore, requirements-api.txt (direct deps only; requirements.txt = full dev freeze, UTF-8)
+- .github/workflows/ci.yml (ruff + pytest on push/PR; actions/checkout@v6, setup-python@v6), ruff.toml (E,F,I; E501/E731/E741 ignored), scripts/check.ps1 (local CI)
 - tests/: helpers.py, test_checks.py, test_collector_utils.py, test_consent_utils.py, test_llm_client.py, test_clauses.py, test_policy_checks.py, test_security.py, test_db.py, test_api.py, test_jobs.py, test_eval.py, test_export.py, test_ui_client.py, test_ui_app.py (Streamlit AppTest with a fake client)
 - scripts/: smoke.py, debug_banner.py, llm_smoke.py, db_smoke.py
 
@@ -37,13 +39,15 @@ Stack: Python 3.12, FastAPI, Playwright, Pydantic, SQLAlchemy 2 + psycopg 3, Pos
 - demo server (own window): python -m uvicorn demo_site.app:app --port 8001
 - API (own window): python -m uvicorn app.api:create_app --factory --port 8000
 - UI (own window, API must be running): python -m streamlit run ui/main.py  (http://localhost:8501)
-- database: docker compose up -d | docker compose ps | docker compose down (keeps data volume)
+- Docker stack: docker compose build api; docker compose --profile demo up -d; docker compose ps; docker compose logs api --tail 15; scan the demo inside Docker at http://172.28.0.10:8001/?policy=1 (policy=2&pretrack=1 with the LLM box ticked gives CONSENT-02 + TRANSP-01); stop any local API on port 8000 first
+- local check (ruff + pytest): .\scripts\check.ps1
+- database only: docker compose up -d | docker compose ps | docker compose down (keeps data volume)
 - scan CLI: python -m app.collector.run "<url>" [--first-party d1 d2]
 - rules CLI: python -m app.rules.run data\<id>.json [--consent-basis yes|no|unknown] [--children ...] [--ecommerce-2cr ...] [--analyze-policy] [--no-cache]
 - evaluation: python -m app.eval.run [--no-llm] [--rescan] [--only name1,name2] (needs the demo server running only when it must scan; saved evidence in data\eval is reused)
 - DB smoke: python -m scripts.db_smoke data\<id>.json
 - re-freeze deps (UTF-8): pip freeze | Out-File -Encoding utf8 requirements.txt
-- tests: python -m pytest -q (97 passing; no Docker or network needed)
+- tests: python -m pytest -q (99 passing; no Docker or network needed)
 - LLM smoke: python -m scripts.llm_smoke --only groq|gemini
 
 ## Decisions
@@ -58,7 +62,6 @@ Stack: Python 3.12, FastAPI, Playwright, Pydantic, SQLAlchemy 2 + psycopg 3, Pos
 - Storage: one scans table, evidence and report as JSONB; create_all (Alembic in Phase 8). DB row id is the job id. Stored errors are sanitized.
 - API: single shared X-API-Key; POST /scans validates the URL synchronously (400 on refusal); bounded thread pool; GET /scans/{id} returns the report, not the raw evidence.
 - Evaluation: ground truth = set of requirement ids expected as potential_issue per seeded scenario; precision/recall on potential_issue only (micro overall, per requirement). --no-llm scores only non-policy requirements. Evidence is saved per scenario so reruns cost no scans; LLM results are cached by policy text hash.
-- Report wording (Phase 8a): requirement titles are neutral topic labels; not_evaluated entries carry id, title and reason; one REQ-SEC-01 finding for local targets.
 
 ## Legal facts to respect (refs live in requirements.yaml)
 Notice duty attaches to consent requests (s.5(1)); language option s.5(3), s.6(3); Rule 3(c) communication link; Rule 9 DPO or contact details; Rule 14(3) grievance response period not over 90 days, published prominently; Third Schedule e-commerce at least 2 crore registered users, 3 years, 48h notice; Rule 6 does not name HTTPS or HSTS (indicators only). Rules apply about 18 months after Gazette publication (secondary sources say 2027-05-13).
@@ -76,14 +79,19 @@ Notice duty attaches to consent requests (s.5(1)); language option s.5(3), s.6(3
 - [x] Phases 0-5: environment, collector, consent test, catalogue, rule engine, LLM client, clause analysis, SSRF guard, PostgreSQL storage, API + auth + background scans
 - [x] Phase 6: evaluation harness (scores above)
 - [x] Phase 7: Streamlit UI + Markdown/HTML/JSON export (97 tests; manual browser check pending user confirmation)
-- [ ] Phase 8: tests, CI, Docker for the API, hardening (network egress rules, Alembic, rate limiting)
+- [x] Phase 8a-8c: neutral finding titles, one SEC-01 note, not_evaluated with id/title/reason; CI + ruff + check script; GitHub repo RaviPratapSingh-4/dpdp-audit (private until the Phase 10 README); API Docker image + compose (verified: build, db, api, demo, Groq call from container); SEC-01 treats private/loopback IP literals as local
+- [ ] Phase 8d: Alembic migrations (replace create_all)
+- [ ] Phase 8e: API rate limiting (per key/IP) beyond the concurrency cap
+- [ ] Phase 8f: network egress rules for the API container (SSRF residual risks)
 - [ ] Phase 9: optional (multi-page crawl, RAG grounding)
 - [ ] Phase 10: README, architecture doc, limitations, demo script, interview prep (copy data\eval\results.md into docs/)
 
 ## Current status
-Phases 0-7 built; 97 tests passing. Next: Phase 8 (tests, CI, Docker for the API, hardening: egress rules, Alembic, rate limiting).
+Phases 0-8c built and verified; 99 tests passing; CI green on GitHub. Next: Phase 8d (Alembic), then 8e, 8f, then Phase 9 (optional) and 10 (README, architecture doc, limitations, demo script, interview prep; copy data\eval\results.md into docs/; then make the repo public).
 
 ## Known issues / limitations
+- Docker: API container has unrestricted outbound network until 8f; image about 1.5 GB; demo store reachable only by IP literal 172.28.0.10 because the SSRF guard allows private addresses only for localhost or IP-literal allowlist entries; change the compose subnet if 'Pool overlaps'.
+- Same requirement can appear twice (link-based and policy-based evidence), by design.
 - UI: no PDF export, no scan comparison; UI trusts the API URL in .env (use loopback); verified only with Streamlit AppTest and a fake client, not in a live browser by the assistant.
 - requirements.txt was saved as UTF-16 by PowerShell; re-save as UTF-8 (see Commands).
 - One network vantage point; consent experience can differ by region.
@@ -93,7 +101,7 @@ Phases 0-7 built; 97 tests passing. Next: Phase 8 (tests, CI, Docker for the API
 - External scans cannot see retention, breach handling, internal security, consent records or form processing; always manual verification.
 - Clause analysis checks that topics are stated, not that they are itemised, accurate or complete. Grievance periods stated in hours or months are not recognised.
 - Evaluation covers only seeded cases on the demo store (see result caveat); no real-site ground truth exists. Verified observations and manual_verification statuses are not scored.
-- SSRF residual risks: a subresource redirect can cause one blind GET to an internal address (no response data returned); DNS rebinding between check and browser lookup is not closed; egress rules come in Phase 8.
+- SSRF residual risks: a subresource redirect can cause one blind GET to an internal address (no response data returned); DNS rebinding between check and browser lookup is not closed; egress rules come in Phase 8f.
 - API: no rate limiting beyond the concurrency cap; one shared key; fail_interrupted at startup assumes a single API process.
 - Dev database password is a local placeholder; the DB port is bound to 127.0.0.1 only.
 - Scan JSONs created before Phase 3 lack newer fields; re-scan.

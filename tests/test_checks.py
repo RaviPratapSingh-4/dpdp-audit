@@ -80,4 +80,15 @@ def test_local_target_gives_a_single_security_finding():
     from tests.helpers import make_ev
     sec = [f for f in CHECKS["REQ-SEC-01"](make_ev(final_url="http://localhost:8001/"), ScanContext(),
                                            load_requirements()["REQ-SEC-01"])]
-    assert len(sec) == 1 and sec[0].summary.startswith("Local target, so transport checks were skipped.")
+    assert len(sec) == 1 and sec[0].summary.startswith("Local or private-network target")
+
+
+def test_private_ip_target_is_not_flagged_for_plain_http():
+    from app.findings import ScanContext
+    from app.models import PageSignals
+    from tests.helpers import make_ev
+    for url in ("http://172.28.0.10:8001/", "http://10.0.0.5/"):
+        sec = CHECKS["REQ-SEC-01"](make_ev(final_url=url), ScanContext(), load_requirements()["REQ-SEC-01"])
+        assert len(sec) == 1 and sec[0].status.value == "manual_verification"
+    public = CHECKS["REQ-SEC-01"](make_ev(final_url="http://8.8.8.8/", signals=PageSignals(https=False)), ScanContext(), load_requirements()["REQ-SEC-01"])
+    assert any(f.status.value == "potential_issue" for f in public)
