@@ -6,7 +6,7 @@ An evidence-based readiness auditor for websites, built around India's Digital P
 
 It is **not** legal advice, not a certification and not a compliance verdict. There is no pass/fail score. Every finding is one of four statuses: `verified_observation`, `potential_issue`, `assumption` or `manual_verification`. "No issue observed" can appear, but it never means "compliant".
 
-I built it with D2C e-commerce sites in mind (signup forms, marketing consent, ad and analytics trackers), and tested it only against a demo store I wrote myself.
+It is meant for any public website, with particular attention to what shops and other consumer sites commonly do: signup and marketing-consent forms, consent banners, and ad and analytics trackers. I tested it only against a small demo store I wrote myself.
 
 ## How it works
 
