@@ -15,6 +15,8 @@ RUN pip install -r requirements-api.txt \
     && playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY app ./app
 COPY demo_site ./demo_site
 

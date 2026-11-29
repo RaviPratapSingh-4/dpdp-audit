@@ -28,7 +28,7 @@ def create_app(store: Store | None = None, api_key: str | None = None, runner=ru
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.store = store or Store(make_engine())
-        app.state.store.init_db()
+        app.state.store.check_schema()
         n = app.state.store.fail_interrupted()
         if n:
             log.warning("marked %d interrupted scan(s) as failed", n)

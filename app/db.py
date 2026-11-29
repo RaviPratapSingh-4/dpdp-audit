@@ -1,6 +1,7 @@
 import os
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
 from dotenv import load_dotenv
 from sqlalchemy import JSON, DateTime, String, Text, create_engine, select
@@ -9,6 +10,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, defer, mapped_column, sessio
 from sqlalchemy.pool import StaticPool
 
 Json = JSON().with_variant(JSONB(), "postgresql")
+ALEMBIC_INI = Path(__file__).resolve().parent.parent / "alembic.ini"
 
 
 def _now() -> datetime:
@@ -50,8 +52,37 @@ class Store:
         self.engine = engine
         self._sessions = sessionmaker(engine, expire_on_commit=False)
 
+    @property
+    def is_sqlite(self) -> bool:
+        return self.engine.dialect.name == "sqlite"
+
     def init_db(self) -> None:
+        """Test helper: create the tables directly on SQLite. Real databases are managed by Alembic."""
+        if not self.is_sqlite:
+            raise RuntimeError("init_db is for SQLite tests only; run: python -m alembic upgrade head")
         Base.metadata.create_all(self.engine)
+
+    def schema_problem(self) -> str | None:
+        """None when the database is at the newest Alembic revision, otherwise a message saying what to run."""
+        from alembic.config import Config
+        from alembic.runtime.migration import MigrationContext
+        from alembic.script import ScriptDirectory
+
+        head = ScriptDirectory.from_config(Config(str(ALEMBIC_INI))).get_current_head()
+        with self.engine.connect() as conn:
+            current = MigrationContext.configure(conn).get_current_revision()
+        if current == head:
+            return None
+        return (f"database schema is at revision {current or 'none'} but the code expects {head}; "
+                "run: python -m alembic upgrade head")
+
+    def check_schema(self) -> None:
+        """Startup check. Fails fast instead of creating or altering tables. SQLite (tests) is skipped."""
+        if self.is_sqlite:
+            return
+        problem = self.schema_problem()
+        if problem:
+            raise RuntimeError(problem)
 
     def create_scan(self, target_url: str, context: dict | None = None) -> str:
         sid = uuid.uuid4().hex[:12]
